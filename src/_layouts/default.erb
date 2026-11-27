@@ -1,0 +1,14 @@
+<%= render "head", metadata: site.metadata %>
+  <body<% if data["class"] %> class="<%= data["class"] %>"<% end %>>
+    <% if data.link_alt_lang %>
+    <a class="link-alt-lang" href="<%= data.link_alt_lang %>" data-lang="<%= data.lang == "fr" ? "en" : "fr" %>">
+      <%= data.lang == "fr" ? "English" : "Français" %>
+    </a>
+    <% end %>
+    <div class="content">
+      <%= yield %>
+    </div>
+
+  </body>
+  <%= render "scripts" %>
+</html>

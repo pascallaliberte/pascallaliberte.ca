@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Build, keep _redirects off the CDN, then sync edge rules after a successful publish.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+if ! bundle check >/dev/null 2>&1; then
+  echo "Ruby gems are missing or out of date. Run: bundle install" >&2
+  exit 1
+fi
+
+if ! command -v bunny >/dev/null 2>&1; then
+  echo "bunny CLI not found. Install @bunny.net/cli and run: bunny login" >&2
+  exit 1
+fi
+
+ROOT="$(pwd)"
+REDIRECTS=(bash "$ROOT/scripts/with-bunny-redirects.sh")
+
+ORIGIN="${BUNNY_REDIRECTS_ORIGIN:-}"
+if [[ -z "$ORIGIN" ]]; then
+  ORIGIN="$(ruby "$ROOT/scripts/site-origin.rb")"
+fi
+ORIGIN="${ORIGIN%/}"
+
+if [[ -z "$ORIGIN" ]]; then
+  echo "Set the site url (config/initializers.rb or bridgetown.config.yml), or export BUNNY_REDIRECTS_ORIGIN=https://example.com" >&2
+  exit 1
+fi
+
+if [[ ! "$ORIGIN" =~ ^https?://[^/]+$ ]]; then
+  echo "Origin must be a scheme and host, such as https://example.com (got: $ORIGIN)" >&2
+  exit 1
+fi
+
+# --- bridgetown-template redirects ---
+# Delete this block when Bunny Sites applies _redirects itself.
+# Then move _redirects to src/_redirects so the upload includes it.
+echo "==> planning redirects from _redirects"
+"${REDIRECTS[@]}" plan --file "$ROOT/_redirects" --origin "$ORIGIN"
+
+echo "==> building and deploying"
+bunny sites deploy --build
+
+echo "==> applying redirects"
+"${REDIRECTS[@]}" apply --file "$ROOT/_redirects" --origin "$ORIGIN"
+# --- end bridgetown-template redirects ---
+
+if bunny sites open --print >/dev/null 2>&1; then
+  echo "Live: $(bunny sites open --print)"
+fi

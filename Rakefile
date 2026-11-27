@@ -1,123 +1,86 @@
-# encoding: utf-8
+require "bridgetown"
 
-require "json"
+Bridgetown.load_tasks
 
-# Import all rake tasks from lib/tasks
-Dir.glob('lib/tasks/*.rake').each { |r| import r }
+Dir.glob("lib/tasks/*.rake").each { |r| import r }
 
-PORT = 4001
-url_pow     = "pascallaliberte"
-url_live    = "pascallaliberte.me"
+# Run rake without specifying any command to execute a deploy build by default.
+task default: :deploy
 
-deploy_user = "user@website.com"
-deploy_path = "website.com/location"
+#
+# Standard set of tasks, which you can customize if you wish:
+#
+desc "Build the Bridgetown site for deployment"
+task :deploy => [:clean, "frontend:build"] do
+  Bridgetown::Commands::Build.start
+end
 
-github_repo = "user/repository"
+desc "Build the site in a test environment"
+task :test do
+  ENV["BRIDGETOWN_ENV"] = "test"
+  Bridgetown::Commands::Build.start
+end
 
-desc "Delete old website files to start fresh."
+desc "Runs the clean command"
 task :clean do
-  puts "Starting fresh!"
-  system "rm -rf public"
+  Bridgetown::Commands::Clean.start
 end
 
-desc "Design, write, and edit live."
-task :default => [:clean] do
-  pids = [
-    spawn("bundle exec jekyll serve --port #{PORT}"),
-    spawn("sass --watch _assets/sass:assets/stylesheets"),
-    #spawn("coffee --bare --watch --join assets/javascript/scripts.js --compile _assets/coffeescript/*.coffee")
-  ]
-
-  trap "INT" do
-    Process.kill "INT", *pids
-    exit 1
+namespace :frontend do
+  desc "Build the frontend with esbuild for deployment"
+  task :build do
+    sh "npm run esbuild"
   end
 
-  loop do
-    sleep 1
+  desc "Watch the frontend with esbuild during development"
+  task :dev do
+    sh "npm run esbuild-dev"
+  rescue Interrupt
   end
 end
 
-desc "Creates a Pow link. http://pow.cx"
-task :pow do
-  system "ln -s '#{__dir__}' ~/.pow/#{url_pow}"
-  puts "Set up a Pow site at http://#{url_pow}.dev."
+#
+# Add your own Rake tasks here! You can use `environment` as a prerequisite
+# in order to write automations or other commands requiring a loaded site.
+#
+# task :my_task => :environment do
+#   puts site.root_dir
+#   automation do
+#     say_status :rake, "I'm a Rake tast =) #{site.config.url}"
+#   end
+# end
+
+# --- bridgetown-template bunny deploy ---
+require "fileutils"
+
+# Publish with bin/deploy (or `rake deploy:bunny`). The stock `rake deploy`
+# task stays a local build. bunny.jsonc calls `rake build:deploy`.
+DEPLOY_DIR = "tmp/deploy"
+DEV_MANIFEST = ".bridgetown-cache/frontend-bundling/manifest.json"
+DEV_MANIFEST_BACKUP = "tmp/manifest.dev.json"
+
+desc "Publish this site to Bunny Sites"
+task "deploy:bunny" do
+  sh "bin/deploy"
 end
 
-desc "Generate a copy of the most current site."
-task :compile do
-  system "bundle exec jekyll build"
-  system "sass --style compressed _assets/sass/style.scss:public/assets/stylesheets/style.css"
-  system "coffee --bare --join public/assets/javascript/scripts.js --compile _assets/coffeescript/*.coffee"
-end
+desc "Production build into #{DEPLOY_DIR}, leaving the dev server's output/ alone"
+task "build:deploy" do
+  ENV["BRIDGETOWN_ENV"] = "production"
+  ENV["BRIDGETOWN_DESTINATION"] = DEPLOY_DIR
+  FileUtils.mkdir_p("tmp")
+  FileUtils.rm_rf(DEPLOY_DIR)
 
-desc "Compress JavaScript."
-task :compress do
-  system "uglifyjs public/assets/javascript/scripts.js --compress --output public/assets/javascript/scripts.js"
-  puts "Compressed JavaScript."
-end
-
-desc "Build a clean, compressed copy of the site."
-task :build => [:clean, :compile, :compress] do
-  puts "Done! See it locally at http://#{url_pow}.dev, or live at http://#{url_live}."
-end
-
-desc "Upload a fresh copy of the site to your server."
-task :deploy => [:build] do
-  puts "Deploying at http://#{url_live}!"
-  system "rsync -avze 'ssh -p 22' --delete public/ #{deploy_user}:#{deploy_path}"
-end
-
-desc "Upload a copy of your site to the server, and update GitHub."
-# Usage: rake ship "Commit message."
-task :ship do
-  message = ARGV.last
-  task message.to_sym do ; end
-  system "git add -A"
-  system "git commit -am '#{message}'"
-  system "git pull"
-  system "git push"
-  Rake::Task['deploy'].execute
-  puts "Pushed latest to GitHub and deployed to http://#{url_live}."
-end
-
-desc "Builds a fresh copy of your site, then opens it."
-task :view => [:build] do
-  system "open http://#{url_pow}.dev"
-end
-
-namespace :view do
-  desc "View your site live."
-  task :live do
-    system "open http://#{url_live}"
-  end
-
-  desc "Generate an xip.io friendly URL."
-  task :xip do
-    ip = `ifconfig | grep 'inet ' | grep -v '127.0.0.1' | awk '{print $2}' | awk '{ printf "%s", $0 }'`
-    url = "http://#{url_pow}.#{ip}.xip.io/"
-    puts "Opening #{url}…"
-    system "open #{url}"
-  end
-
-  desc "View your project on GitHub."
-  task :github do
-    system "open http://github.com/#{github_repo}"
-  end
-
-  desc "A quick glimpse at your GitHub repo's watchers, stars, and forks."
-  namespace :github do
-    task :stats do
-      puts "Downloading GitHub repo data through their API…"
-      json = `curl https://api.github.com/repos/#{github_repo}`
-      repo = JSON.parse(json)
-      puts ""
-      puts "-------------------------------------------------------------------"
-      puts ""
-      puts "#{github_repo} has #{repo['subscribers_count']} watchers, #{repo['stargazers_count']} stars and #{repo['forks_count']} forks."
-      puts ""
-      puts "-------------------------------------------------------------------"
-      puts ""
+  manifest_backed_up = File.exist?(DEV_MANIFEST)
+  FileUtils.cp(DEV_MANIFEST, DEV_MANIFEST_BACKUP) if manifest_backed_up
+  begin
+    sh "npm run esbuild"
+    Bridgetown::Commands::Build.start(["-d", DEPLOY_DIR])
+    FileUtils.rm_f(File.join(DEPLOY_DIR, "_redirects"))
+  ensure
+    if manifest_backed_up && File.exist?(DEV_MANIFEST_BACKUP)
+      FileUtils.mv(DEV_MANIFEST_BACKUP, DEV_MANIFEST)
     end
   end
 end
+# --- end bridgetown-template bunny deploy ---

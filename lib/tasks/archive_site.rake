@@ -1,4 +1,3 @@
-require 'puppeteer-ruby'
 require 'fileutils'
 require 'uri'
 
@@ -15,7 +14,7 @@ namespace :site do
     end
 
     # Create screenshots directory if it doesn't exist
-    screenshots_dir = File.join(Dir.pwd, 'images', 'archived-sites')
+    screenshots_dir = File.join(Dir.pwd, 'src', 'images', 'archived-sites')
     FileUtils.mkdir_p(screenshots_dir)
 
     # Parse URL and generate appropriate slug
@@ -59,6 +58,7 @@ namespace :site do
     mobile_path = File.join(screenshots_dir, mobile_filename)
 
     # Take screenshots using Puppeteer
+    require "puppeteer-ruby"
     Puppeteer.launch(headless: true) do |browser|
       # Desktop screenshot
       page = browser.new_page
@@ -152,10 +152,10 @@ MARKDOWN
 
     # Generate filename for the markdown file
     markdown_filename = "#{slug}.md"
-    markdown_path = File.join(Dir.pwd, '_archived', markdown_filename)
+    markdown_path = File.join(Dir.pwd, 'src', '_archived', markdown_filename)
 
     # Create archived directory if it doesn't exist
-    FileUtils.mkdir_p(File.join(Dir.pwd, '_archived'))
+    FileUtils.mkdir_p(File.join(Dir.pwd, 'src', '_archived'))
 
     # Write the markdown file
     File.write(markdown_path, content)

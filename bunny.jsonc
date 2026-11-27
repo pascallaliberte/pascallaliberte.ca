@@ -1,0 +1,7 @@
+{
+  "sites": {
+    "name": "pascallaliberte-ca",
+    "dir": "./tmp/deploy",
+    "build": "BRIDGETOWN_ENV=production bundle exec rake build:deploy"
+  }
+}

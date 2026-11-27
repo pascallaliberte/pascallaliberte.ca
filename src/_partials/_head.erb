@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html class="no-js" lang="<%= data.lang %>">
+  <head>
+    <script>
+      document.documentElement.classList.remove('no-js');
+      document.documentElement.classList.add('js');
+      document.addEventListener('click', function (e) {
+        var link = e.target.closest ? e.target.closest('a.link-alt-lang[data-lang]') : null;
+        if (!link) return;
+        try { localStorage.setItem('lang', link.getAttribute('data-lang')); } catch (err) {}
+      });
+    </script>
+    <title><%= data.title %></title>
+    <meta name="title" content="<%= metadata.title %>">
+    <meta name="description" content="<%= metadata.description %>">
+    <meta name="author" content="<%= metadata.author %>">
+    <meta name="Copyright" content="Copyright <%= metadata.author %>. All Rights Reserved.">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="utf-8">
+
+    <link rel="canonical" href="<%= site.config.url %><%= resource.relative_url %>">
+    <% if data.link_alt_lang %>
+      <% if data.lang == "fr" %>
+        <link rel="alternate" hreflang="fr" href="<%= site.config.url %><%= resource.relative_url %>">
+        <link rel="alternate" hreflang="en" href="<%= site.config.url %><%= data.link_alt_lang %>">
+      <% else %>
+        <link rel="alternate" hreflang="en" href="<%= site.config.url %><%= resource.relative_url %>">
+        <link rel="alternate" hreflang="fr" href="<%= site.config.url %><%= data.link_alt_lang %>">
+      <% end %>
+      <link rel="alternate" hreflang="x-default" href="<%= site.config.url %>/">
+    <% end %>
+
+    <%= render "og", metadata: metadata %>
+
+    <link rel="stylesheet" href="<%= asset_path :css %>">
+    <script src="<%= asset_path :js %>" defer></script>
+    <%= live_reload_dev_js %>
+    <script src="//use.typekit.net/qqj0cow.js"></script>
+    <script>try{Typekit.load();}catch(e){}</script>
+  </head>

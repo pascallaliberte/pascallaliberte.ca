@@ -1,0 +1,157 @@
+<% t = site.data.i18n[data.lang.to_s] %>
+<%= render "head", metadata: site.metadata %>
+  <body class="archived-layout">
+    <% if data.link_alt_lang %>
+    <a class="link-alt-lang" href="<%= data.link_alt_lang %>" data-lang="<%= data.lang == "fr" ? "en" : "fr" %>">
+      <%= data.lang == "fr" ? "English" : "Français" %>
+    </a>
+    <% end %>
+
+    <div class="archived-site">
+      <div class="archived-banner">
+        <a href="<%= t.archived_back %>" class="back-link">← <%= t.retired_projects %></a>
+        <div class="archived-title-container">
+          <h1 class="archived-title"><%= data.title %></h1>
+          <% if data.live_url %>
+            <a class="archived-url" href="<%= data.live_url %>" target="_blank"><code><%= data.original_url %></code></a>
+          <% else %>
+            <code class="archived-url"><%= data.original_url %></code>
+          <% end %>
+        </div>
+        <%= yield %>
+
+        <div class="archived-footnote">
+          <%= t.archived_footnote %>
+          <% if data.live_url %>
+            <% live_label = data.live_url.to_s.sub(%r{https?://}, "").delete_suffix("/") %>
+            <%= t.live_site %> <a href="<%= data.live_url %>" target="_blank"><%= live_label %></a>.
+          <% end %>
+          <% if data.wayback_url %>
+            <a href="<%= data.wayback_url %>" target="_blank"><%= t.wayback %></a>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="screenshot-container">
+        <img src="<%= data.desktop_screenshot %>" alt="<%= t.screenshot_desktop %> <%= data.title %>" class="desktop-screenshot">
+        <img src="<%= data.mobile_screenshot %>" alt="<%= t.screenshot_mobile %> <%= data.title %>" class="mobile-screenshot">
+      </div>
+    </div>
+
+    <style>
+    .archived-site {
+      max-width: 100%;
+      margin: 0 auto;
+    }
+
+    .archived-banner {
+      padding: 2rem;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin-top: -0.5rem;
+      font-size: 1.2rem;
+      margin-bottom: 1rem;
+      color: #666;
+      text-decoration: none;
+    }
+
+    .back-link:hover {
+      text-decoration: underline;
+    }
+
+    .site-description {
+      color: #666;
+      margin: 1rem 0;
+    }
+
+    .site-url {
+      color: #0066cc;
+      word-break: break-all;
+    }
+
+    .desktop-screenshot {
+      width: 100%;
+      height: auto;
+      border-radius: 0 0 1.8rem 1.8rem;
+      border-top: 1px solid #ddd;
+      display: block;
+    }
+
+    .mobile-screenshot {
+      max-width: 375px;
+      height: auto;
+      margin: 0 auto;
+      display: block;
+      border: 1px solid #ddd;
+    }
+
+    @media (min-width: 768px) {
+      .mobile-screenshot {
+        display: none;
+      }
+    }
+
+    @media (max-width: 767px) {
+      .desktop-screenshot {
+        display: none;
+      }
+    }
+
+    .archived-content {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 0 1rem;
+    }
+
+    .archived-title-container {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: flex-start;
+      margin-bottom: 1rem;
+    }
+
+    @media (min-width: 768px) {
+      .archived-title-container {
+        gap: 1rem;
+      }
+    }
+
+    .archived-title {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .archived-url {
+      font-size: 0.8rem;
+    }
+
+    a.archived-url,
+    a.archived-url:visited,
+    a.archived-url:hover,
+    a.archived-url:active {
+      color: inherit;
+      margin: 0;
+      padding: 0;
+      text-decoration: none;
+    }
+
+    a.archived-url:hover {
+      text-decoration: underline;
+    }
+
+    .archived-footnote {
+      font-size: 0.8rem;
+      color: #666;
+      margin-top: 2rem;
+      line-height: 1.2;
+    }
+    </style>
+
+  </body>
+  <%= render "scripts" %>
+</html>
